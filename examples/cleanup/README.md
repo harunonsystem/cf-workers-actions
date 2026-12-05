@@ -67,17 +67,23 @@ dry-run: "true" # previews the matches only; set to "false" to actually delete
 `myapp-pr-*` workers are only listed in the `dry-run-results` output and step
 summary. Review them, then re-run with `dry-run: "false"` to delete.
 
-**Matching rules** (collision safety):
+**Matching rules** (and their limits):
 
 - The prefix **must end with a hyphen `-`** (e.g. `myapp-pr-`); a bare word
   like `foo` is rejected with a validation error before any API call.
 - A worker matches only when its name starts with the prefix **and is strictly
-  longer** than the prefix, so `myapp-pr-` never matches an exact production
-  name like `myapp` or unrelated words sharing the stem.
+  longer** than the prefix. This prevents exactly two collisions: an exact
+  match on the stem (`foo-` never matches `foo`) and concatenated unrelated
+  words (`foo-` never matches `foobar`).
+- It does **not** prevent matching other workers that share the hyphenated
+  prefix: `foo-` still matches `foo-production` and every live preview
+  worker named `foo-*`.
 
 **Caution**: discovery targets every matching worker in the account, including
-previews of open pull requests. Protect workers with `exclude` (e.g.
-`exclude: "*-production"`) and always check the dry-run output first.
+previews of open pull requests. Always use a preview-specific prefix (e.g.
+`my-app-pr-`), protect workers with `exclude` (e.g.
+`exclude: "*-production"`) where needed, and check the dry-run output first
+before any deletion.
 
 ---
 

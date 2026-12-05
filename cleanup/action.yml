@@ -11,16 +11,22 @@ inputs:
       worker-numbers to generate full worker names, or with
       discover-by-prefix to discover matching workers. Discovery requires the
       prefix to end with a hyphen "-" and only matches worker names that start
-      with the prefix and are strictly longer than it, so exact production
-      names (e.g., "myapp") or unrelated words sharing the stem can never
-      match
+      with the prefix and are strictly longer than it. This prevents exact
+      stem matches ("foo-" never matches "foo") and concatenated unrelated
+      words ("foo-" never matches "foobar"), but it does not prevent matching
+      other workers that share the hyphenated prefix ("foo-" still matches
+      "foo-production" and live preview workers). Always use a
+      preview-specific prefix and verify matches with dry-run first
     required: false
   worker-numbers:
     description: Numbers to delete (e.g., "1,2,3"). Used with worker-prefix to
       generate full worker names
     required: false
   worker-names:
-    description: Full names (optional, overrides prefix+numbers) (comma-separated)
+    description: Full names (optional, overrides prefix+numbers)
+      (comma-separated). Note that even when worker-names is set, a
+      worker-numbers value that parses to zero entries (e.g., ",,") is
+      rejected by pre-validation before any API call
     required: false
   cloudflare-api-token:
     description: Cloudflare API Token
@@ -36,10 +42,14 @@ inputs:
     description: Discover all workers in the account whose names start with
       worker-prefix (explicit opt-in, cannot be combined with worker-names or
       worker-numbers). Requires worker-prefix to end with a hyphen "-" (e.g.,
-      "myapp-pr-"); only names strictly longer than the prefix match, so a
-      prefix like "myapp-pr-" never matches "myapp" or unrelated names. Use
-      this to sweep orphaned preview workers whose exact names are unknown.
-      Combine with dry-run (default true) and exclude for safety
+      "myapp-pr-"); only names strictly longer than the prefix match. This
+      prevents exact stem matches and concatenated unrelated words, but every
+      worker sharing the hyphenated prefix still matches, including previews
+      of open pull requests and names like "myapp-pr-production" if they
+      exist. Use this to sweep orphaned preview workers whose exact names are
+      unknown. Always use a preview-specific prefix, combine with exclude
+      where needed, and verify the matched list with dry-run (default true)
+      before deleting
     required: false
     default: "false"
   exclude:
