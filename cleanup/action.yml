@@ -7,7 +7,11 @@ branding:
   color: red
 inputs:
   worker-prefix:
-    description: Worker prefix (e.g., "myapp-pr-" or "example-")
+    description: Worker prefix (e.g., "myapp-pr-" or "example-"). Used with
+      worker-numbers to generate full worker names. When given alone (no
+      worker-names or worker-numbers), all workers in the account whose names
+      start with this prefix are discovered and targeted, which recovers
+      orphaned preview workers; combine with dry-run and exclude for safety
     required: false
   worker-numbers:
     description: Numbers to delete (e.g., "1,2,3"). Used with worker-prefix to

@@ -203,4 +203,92 @@ describe("cleanup action integration", () => {
     );
     expect(coreMocks.summary.write).toHaveBeenCalled();
   });
+
+  test("should discover workers by prefix when only worker-prefix is provided", async () => {
+    const mockCf = {
+      deleteWorker: vi.fn(),
+      listWorkers: vi.fn().mockResolvedValue([
+        { id: "myapp-pr-1", created_on: "", modified_on: "", usage_model: "", environment: "" },
+        { id: "myapp-pr-2", created_on: "", modified_on: "", usage_model: "", environment: "" },
+        { id: "myapp-prod", created_on: "", modified_on: "", usage_model: "", environment: "" },
+        { id: "other-worker", created_on: "", modified_on: "", usage_model: "", environment: "" }
+      ])
+    };
+    (CloudflareApi as any).mockImplementation(function () {
+      return mockCf;
+    });
+
+    coreMocks.getInput.mockImplementation((name: string) => {
+      if (name === "worker-prefix") return "myapp-pr-";
+      if (name === "cloudflare-api-token") return "token";
+      if (name === "cloudflare-account-id") return "account";
+      if (name === "dry-run") return "true";
+      return "";
+    });
+
+    await run();
+
+    expect(mockCf.listWorkers).toHaveBeenCalledTimes(1);
+    expect(coreMocks.setOutput).toHaveBeenCalledWith(
+      "dry-run-results",
+      JSON.stringify(["myapp-pr-1", "myapp-pr-2"])
+    );
+  });
+
+  test("should apply exclusion filter to discovered workers", async () => {
+    const mockCf = {
+      deleteWorker: vi.fn(),
+      listWorkers: vi.fn().mockResolvedValue([
+        { id: "myapp-pr-1", created_on: "", modified_on: "", usage_model: "", environment: "" },
+        { id: "myapp-pr-keep", created_on: "", modified_on: "", usage_model: "", environment: "" }
+      ])
+    };
+    (CloudflareApi as any).mockImplementation(function () {
+      return mockCf;
+    });
+
+    coreMocks.getInput.mockImplementation((name: string) => {
+      if (name === "worker-prefix") return "myapp-pr-";
+      if (name === "exclude") return "*-keep";
+      if (name === "cloudflare-api-token") return "token";
+      if (name === "cloudflare-account-id") return "account";
+      if (name === "dry-run") return "true";
+      return "";
+    });
+
+    await run();
+
+    expect(coreMocks.setOutput).toHaveBeenCalledWith(
+      "dry-run-results",
+      JSON.stringify(["myapp-pr-1"])
+    );
+  });
+
+  test("should set empty outputs when discovery finds no matching workers", async () => {
+    const mockCf = {
+      deleteWorker: vi.fn(),
+      listWorkers: vi
+        .fn()
+        .mockResolvedValue([
+          { id: "unrelated", created_on: "", modified_on: "", usage_model: "", environment: "" }
+        ])
+    };
+    (CloudflareApi as any).mockImplementation(function () {
+      return mockCf;
+    });
+
+    coreMocks.getInput.mockImplementation((name: string) => {
+      if (name === "worker-prefix") return "myapp-pr-";
+      if (name === "cloudflare-api-token") return "token";
+      if (name === "cloudflare-account-id") return "account";
+      if (name === "dry-run") return "true";
+      return "";
+    });
+
+    await run();
+
+    expect(coreMocks.info).toHaveBeenCalledWith("No workers found to process");
+    expect(mockCf.deleteWorker).not.toHaveBeenCalled();
+    expect(coreMocks.setOutput).toHaveBeenCalledWith("dry-run-results", "[]");
+  });
 });

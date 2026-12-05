@@ -49,6 +49,23 @@ worker-numbers: "1,2,3"
 
 **Result**: Deletes `myapp-pr-1`, `myapp-pr-2`, `myapp-pr-3`
 
+### Mode 3: Prefix Discovery (`worker-prefix` only)
+
+Discover and delete **all** workers in the account whose names start with the
+prefix. Use this to sweep orphaned preview workers whose exact names are
+unknown (for example, when a run was cancelled before its cleanup step).
+
+```yaml
+worker-prefix: "myapp-pr-"
+dry-run: "true" # preview the matches first, then set to "false"
+```
+
+**Result**: Every existing worker named `myapp-pr-*` is deleted
+
+**Caution**: discovery targets every matching worker in the account, including
+previews of open pull requests. Protect workers with `exclude` (e.g.
+`exclude: "*-production"`) and always check the dry-run output first.
+
 ---
 
 ## Protecting Environments
@@ -69,15 +86,15 @@ exclude: "myapp,myapp-dev,myapp-stg"
 
 ## Action Inputs
 
-| Input                   | Description                            | Required | Default |
-| ----------------------- | -------------------------------------- | -------- | ------- |
-| `worker-prefix`         | Worker name prefix (e.g., `myapp-pr-`) | No       | -       |
-| `worker-numbers`        | Numbers to delete (e.g., `1,2,3`)      | No       | -       |
-| `worker-names`          | Full names (overrides prefix+numbers)  | No       | -       |
-| `exclude`               | Workers/patterns to exclude            | No       | -       |
-| `dry-run`               | Preview mode (`true` = no deletion)    | No       | `true`  |
-| `cloudflare-api-token`  | Cloudflare API Token                   | Yes      | -       |
-| `cloudflare-account-id` | Cloudflare Account ID                  | Yes      | -       |
+| Input                   | Description                                                         | Required | Default |
+| ----------------------- | ------------------------------------------------------------------- | -------- | ------- |
+| `worker-prefix`         | Worker name prefix; alone it discovers all workers with that prefix | No       | -       |
+| `worker-numbers`        | Numbers to delete (e.g., `1,2,3`)                                   | No       | -       |
+| `worker-names`          | Full names (overrides prefix+numbers)                               | No       | -       |
+| `exclude`               | Workers/patterns to exclude                                         | No       | -       |
+| `dry-run`               | Preview mode (`true` = no deletion)                                 | No       | `true`  |
+| `cloudflare-api-token`  | Cloudflare API Token                                                | Yes      | -       |
+| `cloudflare-account-id` | Cloudflare Account ID                                               | Yes      | -       |
 
 ## Action Outputs
 

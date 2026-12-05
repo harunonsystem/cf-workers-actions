@@ -39,9 +39,25 @@ async function run(): Promise<void> {
     // Initialize Cloudflare API client
     const cf = new CloudflareApi(inputs.cloudflareApiToken, inputs.cloudflareAccountId);
 
-    info(`Processing specific workers: ${inputs.workerNames.join(", ")}`);
+    // Discovery mode: when only worker-prefix is given (no names/numbers),
+    // list account workers and match every script whose name starts with the
+    // prefix. This recovers orphaned preview workers whose exact names are
+    // unknown (e.g. runs cancelled before their cleanup step finished).
+    let workerNames = inputs.workerNames ?? [];
+    if (workerNames.length === 0 && inputs.workerPrefix) {
+      info(`🔍 Discovering workers with prefix: ${inputs.workerPrefix}`);
+      const accountWorkers = await cf.listWorkers();
+      workerNames = accountWorkers
+        .map((worker) => worker.id)
+        .filter((id) => id.startsWith(inputs.workerPrefix as string));
+      info(
+        `Discovered ${workerNames.length} workers matching prefix "${inputs.workerPrefix}" (of ${accountWorkers.length} total)`
+      );
+    }
+
+    info(`Processing specific workers: ${workerNames.join(", ")}`);
     const workersToProcess = filterWorkersByExclusion(
-      inputs.workerNames,
+      workerNames,
       createExclusionFilter(inputs.exclude)
     );
 
