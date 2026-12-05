@@ -1,6 +1,32 @@
 import * as core from "@actions/core";
 import { debug, info } from "../shared/lib/logger";
 import { parseCommaSeparatedList } from "../shared/lib/string-utils";
+
+/**
+ * Parse a boolean-like action input strictly and case-insensitively.
+ * Empty input falls back to the action default; unrecognized values
+ * (e.g. "yes", "1") throw a validation error before any API call.
+ */
+export function parseStrictBooleanInput(
+  raw: string,
+  inputName: string,
+  defaultValue: boolean
+): boolean {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return defaultValue;
+  }
+  const lowered = trimmed.toLowerCase();
+  if (lowered === "true") {
+    return true;
+  }
+  if (lowered === "false") {
+    return false;
+  }
+  throw new Error(
+    `Input validation failed: "${inputName}" must be "true" or "false" (got "${raw}")`
+  );
+}
 import { setOutputsValidated } from "../shared/validation";
 import { CleanupOutputSchema } from "./schemas";
 

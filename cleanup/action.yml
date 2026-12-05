@@ -8,10 +8,12 @@ branding:
 inputs:
   worker-prefix:
     description: Worker prefix (e.g., "myapp-pr-" or "example-"). Used with
-      worker-numbers to generate full worker names. When given alone (no
-      worker-names or worker-numbers), all workers in the account whose names
-      start with this prefix are discovered and targeted, which recovers
-      orphaned preview workers; combine with dry-run and exclude for safety
+      worker-numbers to generate full worker names, or with
+      discover-by-prefix to discover matching workers. Discovery requires the
+      prefix to end with a hyphen "-" and only matches worker names that start
+      with the prefix and are strictly longer than it, so exact production
+      names (e.g., "myapp") or unrelated words sharing the stem can never
+      match
     required: false
   worker-numbers:
     description: Numbers to delete (e.g., "1,2,3"). Used with worker-prefix to
@@ -30,6 +32,16 @@ inputs:
     description: List workers to delete without actually deleting them
     required: false
     default: "true"
+  discover-by-prefix:
+    description: Discover all workers in the account whose names start with
+      worker-prefix (explicit opt-in, cannot be combined with worker-names or
+      worker-numbers). Requires worker-prefix to end with a hyphen "-" (e.g.,
+      "myapp-pr-"); only names strictly longer than the prefix match, so a
+      prefix like "myapp-pr-" never matches "myapp" or unrelated names. Use
+      this to sweep orphaned preview workers whose exact names are unknown.
+      Combine with dry-run (default true) and exclude for safety
+    required: false
+    default: "false"
   exclude:
     description: Comma-separated list of worker names or patterns to exclude from
       deletion. Supports exact names (e.g., "myapp-dev,myapp-stg") and glob

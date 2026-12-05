@@ -35,13 +35,21 @@ const defaultDependencies: Omit<CleanupPolicyDependencies, "deleteWorker"> = {
   sleep: defaultSleep
 };
 
-async function deleteWithRetry(
-  workerName: string,
-  dependencies: CleanupPolicyDependencies,
+export type RateLimitRetryDependencies = Pick<CleanupPolicyDependencies, "logger" | "sleep">;
+
+export const defaultRateLimitRetryDependencies: RateLimitRetryDependencies = defaultDependencies;
+
+/**
+ * Execute an operation with exponential backoff on Cloudflare rate limits (429).
+ */
+export async function withRateLimitRetry<T>(
+  operation: () => Promise<T>,
+  label: string,
+  dependencies: RateLimitRetryDependencies,
   retryCount = 0
-): Promise<boolean> {
+): Promise<T> {
   try {
-    return await dependencies.deleteWorker(workerName);
+    return await operation();
   } catch (err) {
     const errorMessage = getErrorMessage(err);
     const isRateLimited =
@@ -50,14 +58,27 @@ async function deleteWithRetry(
     if (isRateLimited && retryCount < MAX_RETRIES) {
       const backoffDelay = 2 ** retryCount * 30000;
       dependencies.logger.warning(
-        `⏰ Rate limit hit for ${workerName}, waiting ${backoffDelay / 1000}s (attempt ${retryCount + 1}/${MAX_RETRIES})...`
+        `⏰ Rate limit hit for ${label}, waiting ${backoffDelay / 1000}s (attempt ${retryCount + 1}/${MAX_RETRIES})...`
       );
       await dependencies.sleep(backoffDelay);
-      return deleteWithRetry(workerName, dependencies, retryCount + 1);
+      return withRateLimitRetry(operation, label, dependencies, retryCount + 1);
     }
 
     throw err;
   }
+}
+
+async function deleteWithRetry(
+  workerName: string,
+  dependencies: CleanupPolicyDependencies,
+  retryCount = 0
+): Promise<boolean> {
+  return withRateLimitRetry(
+    () => dependencies.deleteWorker(workerName),
+    workerName,
+    dependencies,
+    retryCount
+  );
 }
 
 export async function executeCleanupPolicy(
