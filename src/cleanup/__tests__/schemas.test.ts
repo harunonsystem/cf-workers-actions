@@ -34,7 +34,8 @@ describe("Cleanup Schemas", () => {
         workerNames: ["worker1", "worker2"],
         cloudflareApiToken: "token123",
         cloudflareAccountId: "account123",
-        dryRun: false
+        dryRun: false,
+        discoverByPrefix: false
       });
       expect(mockSetFailed).not.toHaveBeenCalled();
     });
@@ -87,7 +88,8 @@ describe("Cleanup Schemas", () => {
         workerNames: ["worker1"],
         cloudflareApiToken: "token123",
         cloudflareAccountId: "account123",
-        dryRun: true
+        dryRun: true,
+        discoverByPrefix: false
       });
       expect(mockSetFailed).not.toHaveBeenCalled();
     });
@@ -105,7 +107,8 @@ describe("Cleanup Schemas", () => {
         cloudflareApiToken: "token123",
         cloudflareAccountId: "account123",
         exclude: "production,staging",
-        dryRun: true
+        dryRun: true,
+        discoverByPrefix: false
       });
       expect(mockSetFailed).not.toHaveBeenCalled();
     });

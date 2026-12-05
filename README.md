@@ -103,6 +103,21 @@ flowchart TD
     dry-run: "true"
 ```
 
+To sweep orphaned preview workers whose exact names are unknown (for example
+when a run was cancelled before its cleanup step), use discovery mode with
+`discover-by-prefix: "true"` and a `worker-prefix`. Discovery is an explicit
+opt-in and cannot be combined with `worker-names`/`worker-numbers`. The
+prefix must end with a hyphen `-` (a bare word like `foo` is rejected before
+any API call), and only worker names that start with the prefix **and are
+strictly longer** than it match. This prevents two specific collisions: an
+exact match on the stem (e.g. `foo-` never matches `foo`) and concatenated
+unrelated words (e.g. `foo-` never matches `foobar`). It does **not**
+prevent matching other workers that share the hyphenated prefix: `foo-`
+still matches `foo-production` and any live preview worker named `foo-*`.
+Always use a preview-specific prefix (e.g. `my-app-pr-`), protect workers
+with `exclude` where needed, and run with `dry-run: "true"` first to verify
+the matched list before any deletion.
+
 ## Secrets & permissions (quick)
 
 - Cloudflare API token: use the "Workers:Edit" template; add `Zone:Read` only if deploying to custom domains.
