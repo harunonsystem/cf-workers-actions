@@ -8,12 +8,12 @@
 >
 > Migration paths:
 >
-> | Current action | Replacement |
-> | --- | --- |
-> | `prepare-preview-deploy` | Add a `previews` block to `wrangler.toml` and run `npx wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json` |
-> | `pr-comment` | Use Workers Builds pull request comments, or post the `preview.urls[0]` value with `gh pr comment` / `gh api` |
-> | `cleanup` | Run `npx wrangler preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation` |
-> | `preview-deploy` | Use `npx wrangler preview` directly, `cloudflare/wrangler-action`, or Workers Builds |
+> | Current action           | Replacement                                                                                                                                                     |
+> | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+> | `prepare-preview-deploy` | Add a `previews` block to `wrangler.toml` and run `npx wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json`                             |
+> | `pr-comment`             | Use Workers Builds pull request comments, or read the preview URL with `WRANGLER_OUTPUT_FILE_PATH` (`preview_urls`) and post it with `gh pr comment` / `gh api` |
+> | `cleanup`                | Run `npx wrangler preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation`                                                       |
+> | `preview-deploy`         | Use `npx wrangler preview` directly, `cloudflare/wrangler-action`, or Workers Builds                                                                            |
 >
 > See [Workers Previews](https://developers.cloudflare.com/workers/previews/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), and the official [GitHub Actions examples](https://developers.cloudflare.com/workers/previews/examples/).
 
