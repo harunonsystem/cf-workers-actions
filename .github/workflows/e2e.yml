@@ -4,6 +4,7 @@ name: E2E Tests
 on:
   pull_request:
     branches: [main]
+  # Manual dispatch validates build/deploy/cleanup; PR-comment validation needs a pull_request event.
   workflow_dispatch:
 
 permissions:
@@ -16,11 +17,88 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  e2e-scope:
+    name: Decide E2E scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+
+    steps:
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed files
+        id: scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          run_e2e="true"
+          reason="runtime-affecting pull request"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            reason="manual workflow_dispatch"
+          else
+            strong_runtime_change="false"
+            dependency_change="false"
+
+            while IFS= read -r file; do
+              if [[ "$file" == action.yml ||
+                "$file" == */action.yml ||
+                "$file" == .github/actions/* ||
+                "$file" == .github/workflows/e2e.yml ||
+                "$file" == src/* ||
+                "$file" == dist/* ||
+                "$file" == e2e/* ||
+                "$file" == scripts/* ||
+                "$file" == tsconfig.json ||
+                "$file" == vitest.config.mjs ||
+                "$file" == vitest.setup.ts ]]; then
+                strong_runtime_change="true"
+              elif [[ "$file" == package.json ||
+                "$file" == pnpm-lock.yaml ||
+                "$file" == pnpm-workspace.yaml ]]; then
+                dependency_change="true"
+              fi
+            done < <(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+
+            if [ "$strong_runtime_change" = "true" ]; then
+              reason="runtime-affecting paths changed"
+            elif [ "$dependency_change" = "true" ]; then
+              if [ "$HEAD_REF" = "renovate/lock-file-maintenance" ] || [[ "$HEAD_REF" == renovate/*toolchain* ]]; then
+                run_e2e="false"
+                reason="low-risk Renovate lockfile/toolchain update"
+              else
+                reason="dependency or package manifest changed"
+              fi
+            else
+              run_e2e="false"
+              reason="no runtime-affecting paths changed"
+            fi
+          fi
+
+          echo "run=$run_e2e" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "E2E scope: $reason (run=$run_e2e)"
+
   # Shared build job - builds once and shares via artifacts
   build-actions:
     name: Build Actions
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: e2e-scope
+    if: >-
+      needs.e2e-scope.outputs.run == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+        github.event.pull_request.head.repo.full_name == github.repository)
 
     steps:
       - name: Checkout
@@ -124,8 +202,11 @@ jobs:
   e2e-cleanup:
     name: E2E - Cleanup
     runs-on: ubuntu-latest
-    needs: [build-actions, e2e-preview-deploy]
-    if: always()
+    needs: [e2e-scope, build-actions, e2e-preview-deploy]
+    if: >-
+      always() &&
+      needs.e2e-scope.outputs.run == 'true' &&
+      needs.build-actions.result == 'success'
 
     steps:
       - name: Checkout
