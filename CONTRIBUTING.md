@@ -117,7 +117,7 @@ CLOUDFLARE_API_TOKEN: op://your-vault/your-item/api-token
 
 And set `OP_SERVICE_ACCOUNT_TOKEN` in your repository secrets.
 
-E2E tests are automatically skipped for PRs from forks (no access to secrets). Automatic runs are limited to changes that can affect the actions or their E2E harness: runtime source, bundled `dist/` output, action definitions, `e2e/`, build scripts/configuration, and package/lockfile changes. Docs-only and other non-runtime PRs do not run the full Cloudflare E2E suite. Renovate lockfile-maintenance and `*toolchain*` branches are skipped when they do not touch runtime-affecting files; other dependency update PRs still run E2E. Maintainers can force E2E with `workflow_dispatch`.
+E2E tests are automatically skipped for PRs from forks (no access to secrets). Automatic runs are limited to changes that can affect the actions or their E2E harness: runtime source, bundled `dist/` output, action definitions and other files under `.github/actions/**`, `e2e/`, build scripts/configuration, and package/lockfile changes. Docs-only and other non-runtime PRs do not run the full Cloudflare E2E suite. Renovate lockfile-maintenance and `*toolchain*` branches are skipped when they do not touch runtime-affecting files; other dependency update PRs still run E2E. Maintainers can use `workflow_dispatch` to force build, deploy, and cleanup validation. Manual dispatch does not exercise the `pr-comment` action because that action requires a `pull_request` context; PR-comment validation remains covered when a PR itself runs full E2E.
 
 ### Writing Tests
 

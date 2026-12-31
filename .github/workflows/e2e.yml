@@ -4,6 +4,7 @@ name: E2E Tests
 on:
   pull_request:
     branches: [main]
+  # Manual dispatch validates build/deploy/cleanup; PR-comment validation needs a pull_request event.
   workflow_dispatch:
 
 permissions:
@@ -53,6 +54,7 @@ jobs:
             while IFS= read -r file; do
               if [[ "$file" == action.yml ||
                 "$file" == */action.yml ||
+                "$file" == .github/actions/* ||
                 "$file" == .github/workflows/e2e.yml ||
                 "$file" == src/* ||
                 "$file" == dist/* ||
